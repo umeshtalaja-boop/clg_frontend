@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Inbox – Mail (mock)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --surface:#f6f8fc; --search:#e9eef6; --text:#1f1f1f; --text2:#444746; --text3:#5e5e5e;
+    --blue:#0b57d0; --fab:#c2e7ff; --fabText:#001d35; --sel:#d3e3fd; --divider:#e0e3e7; --green:#188038;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#dfe3eb;font-family:Roboto,"Segoe UI",Arial,sans-serif;color:var(--text)}
+  button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+  input,textarea{font:inherit;color:inherit}
+  svg{width:24px;height:24px;fill:currentColor;display:block}
+
+  #app{position:relative;width:100%;max-width:412px;height:100%;max-height:915px;margin:0 auto;background:var(--bg);overflow:hidden}
+  @media (min-width:500px){ body{display:flex;align-items:center} #app{border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.25);height:calc(100vh - 32px)} }
+
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+  #detailScreen,#searchScreen,#composeScreen{z-index:10}
+  .hidden{display:none!important}
+  .iconbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--text2);flex:none}
+  .iconbtn:active{background:rgba(0,0,0,.08)}
+
+  /* ---------- list screen ---------- */
+  .topbar{padding:8px 16px 4px;flex:none}
+  .searchbar{height:52px;border-radius:28px;background:var(--search);display:flex;align-items:center;padding:0 4px;gap:2px}
+  .searchbar .ph{flex:1;color:var(--text2);font-size:16px;padding-left:4px;cursor:text}
+  .avatar-me{width:32px;height:32px;border-radius:50%;background:#a8c7fa;display:grid;place-items:center;overflow:hidden;margin-right:8px;cursor:pointer;flex:none}
+  .avatar-me svg{width:28px;height:28px;fill:#0842a0;margin-top:6px}
+  .selbar{height:64px;display:flex;align-items:center;padding:0 4px;background:var(--bg)}
+  .selbar .count{flex:1;font-size:22px;padding-left:8px}
+
+  .list-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:90px}
+  .folder-label{font-size:14px;font-weight:500;color:var(--text2);padding:14px 16px 6px;letter-spacing:.1px}
+  .empty{padding:80px 32px;text-align:center;color:var(--text2)}
+  .empty svg{width:64px;height:64px;margin:0 auto 16px;fill:#c4c7c5}
+
+  .row-wrap{position:relative;overflow:hidden}
+  .swipe-bg{position:absolute;inset:0;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;visibility:hidden}
+  .row-wrap.dragging .swipe-bg{visibility:visible}
+  .row{position:relative;display:flex;gap:16px;padding:12px 16px 12px 16px;background:var(--bg);cursor:pointer;touch-action:pan-y;user-select:none;transition:background .15s}
+  .row.selected{background:var(--sel)}
+  .row:active{background:#f1f3f4}
+  .row.selected:active{background:var(--sel)}
+  .av{width:40px;height:40px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:18px;font-weight:500;flex:none;margin-top:2px}
+  .av.check{background:var(--blue)!important}
+  .av.check svg{width:22px;height:22px}
+  .row-main{flex:1;min-width:0}
+  .l1{display:flex;align-items:baseline;gap:8px}
+  .sender{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+  .sender .cnt{font-size:13px;color:var(--text3);margin-left:6px}
+  .time{font-size:12px;color:var(--text2);flex:none}
+  .subject{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2);margin-top:1px}
+  .l3{display:flex;align-items:center;gap:8px}
+  .snippet{flex:1;font-size:14px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .star{width:32px;height:28px;display:grid;place-items:center;color:#747775;margin-right:-6px;flex:none}
+  .star svg{width:22px;height:22px}
+  .star.on{color:#f4b400}
+  .row.unread .sender,.row.unread .subject{color:var(--text);font-weight:700}
+  .row.unread .time{color:var(--text);font-weight:700}
+  .chips{display:flex;gap:8px;margin-top:8px;overflow:hidden}
+  .chip{display:flex;align-items:center;gap:6px;border:1px solid #c4c7c5;border-radius:16px;height:30px;padding:0 10px 0 6px;font-size:13px;color:var(--text2);max-width:150px;white-space:nowrap;flex:none}
+  .chip span{overflow:hidden;text-overflow:ellipsis}
+  .ficon{width:18px;height:18px;border-radius:3px;display:grid;place-items:center;font-size:7px;font-weight:700;color:#fff;flex:none}
+  .ficon.pdf{background:#ea4335}.ficon.xls{background:#188038}.ficon.yt{background:#ff0000}
+  .ficon.yt::after{content:"";border-left:6px solid #fff;border-top:4px solid transparent;border-bottom:4px solid transparent;margin-left:1px}
+
+  .fab{position:absolute;right:16px;bottom:96px;height:56px;border-radius:16px;background:var(--fab);color:var(--fabText);display:flex;align-items:center;gap:12px;padding:0 20px 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);font-weight:500;font-size:14px;transition:padding .2s, width .2s;overflow:hidden;z-index:5}
+  .fab .lbl{transition:opacity .15s;white-space:nowrap}
+  .fab.mini{padding:0 16px}
+  .fab.mini .lbl{display:none}
+
+  .bottomnav{position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--surface);display:flex;justify-content:space-around;align-items:center;z-index:4}
+  .navitem{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--text2);width:96px}
+  .navitem .pill{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative}
+  .navitem.active .pill{background:var(--fab);color:var(--fabText)}
+  .navitem.active{color:var(--text)}
+  .badge{position:absolute;top:-2px;left:36px;background:#b3261e;color:#fff;font-size:11px;min-width:16px;height:16px;border-radius:8px;padding:0 4px;display:grid;place-items:center}
+
+  /* meet */
+  .meet{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;gap:16px;padding-bottom:100px}
+  .meet h2{font-weight:400;font-size:22px;margin:0}
+  .meet p{color:var(--text2);margin:0;font-size:14px}
+  .btn{height:40px;border-radius:20px;padding:0 24px;font-weight:500;font-size:14px}
+  .btn.fill{background:var(--blue);color:#fff}
+  .btn.tonal{background:#d3e3fd;color:#041e49}
+  .btn.out{border:1px solid #747775;color:var(--blue)}
+
+  /* ---------- drawer ---------- */
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .drawer{position:absolute;top:0;bottom:0;left:0;width:84%;max-width:330px;background:#fff;z-index:21;transform:translateX(-105%);transition:transform .25s ease;border-radius:0 16px 16px 0;overflow-y:auto;padding-bottom:16px}
+  .drawer.show{transform:none}
+  .drawer .brand{padding:20px 28px 16px;font-size:22px;color:#c5221f;font-weight:500;letter-spacing:-.3px;border-bottom:1px solid var(--divider);margin-bottom:8px}
+  .drawer .brand span{color:var(--text2);font-weight:400}
+  .ditem{display:flex;align-items:center;gap:14px;height:52px;margin:0 12px;padding:0 16px;border-radius:26px;font-size:14px;font-weight:500;color:var(--text2);cursor:pointer}
+  .ditem .nm{flex:1}
+  .ditem .ct{font-size:12px}
+  .ditem.active{background:var(--fab);color:var(--fabText)}
+  .ditem:active{background:#eef0f2}
+  .dsec{font-size:12px;font-weight:500;color:var(--text2);padding:16px 28px 8px;text-transform:uppercase;letter-spacing:.5px}
+  .dsep{height:1px;background:var(--divider);margin:8px 0}
+
+  /* ---------- account dialog ---------- */
+  .acct{position:absolute;left:12px;right:12px;top:56px;background:#e9eef6;border-radius:28px;z-index:31;padding:8px 8px 12px;transform:scale(.95);opacity:0;pointer-events:none;transition:all .18s}
+  .acct.show{transform:none;opacity:1;pointer-events:auto}
+  .acct .hd{display:flex;align-items:center;justify-content:center;position:relative;height:44px;font-size:13px;color:var(--text2)}
+  .acct .hd .iconbtn{position:absolute;left:0;top:-2px}
+  .acct .card{background:#fff;border-radius:22px;padding:16px;margin-top:4px}
+  .acct .who{display:flex;align-items:center;gap:14px}
+  .acct .big{width:44px;height:44px;border-radius:50%;background:#a8c7fa;display:grid;place-items:center;overflow:hidden;flex:none}
+  .acct .big svg{width:38px;height:38px;fill:#0842a0;margin-top:8px}
+  .acct .nm{font-size:16px;font-weight:500}
+  .acct .em{font-size:14px;color:var(--text2)}
+  .acct .manage{display:block;width:100%;margin-top:16px;height:40px;border:1px solid #747775;border-radius:20px;font-weight:500;font-size:14px;color:var(--text)}
+  .acct .opt{display:flex;align-items:center;gap:16px;padding:14px 16px;font-size:14px;color:var(--text)}
+  .acct .opts{background:#fff;border-radius:22px;margin-top:4px;overflow:hidden}
+  .acct .opts .opt+.opt{border-top:3px solid #e9eef6}
+  .acct .foot{text-align:center;font-size:12px;color:var(--text2);padding-top:12px}
+
+  /* ---------- detail ---------- */
+  .dbar{height:64px;display:flex;align-items:center;padding:0 4px;flex:none}
+  .dbar .sp{flex:1}
+  .dscroll{flex:1;overflow-y:auto;padding-bottom:24px}
+  .dsubj{display:flex;gap:8px;padding:4px 16px 12px 20px;align-items:flex-start}
+  .dsubj h1{flex:1;font-size:22px;font-weight:400;line-height:1.3;margin:0}
+  .lchip{display:inline-block;font-size:12px;background:#e9eef6;color:var(--text2);padding:2px 8px;border-radius:4px;vertical-align:middle;margin-left:6px;font-weight:500}
+  .dfrom{display:flex;gap:12px;padding:8px 8px 8px 20px;align-items:center}
+  .dfrom .info{flex:1;min-width:0}
+  .dfrom .nm{font-size:15px;font-weight:500;display:flex;gap:8px;align-items:baseline}
+  .dfrom .nm small{font-weight:400;color:var(--text2);font-size:12px}
+  .dfrom .to{font-size:13px;color:var(--text2);display:flex;align-items:center;gap:2px}
+  .dfrom .to svg{width:18px;height:18px}
+  .dbody{padding:12px 20px;font-size:15px;line-height:1.55;color:var(--text);white-space:pre-wrap;word-wrap:break-word}
+  .datt{padding:0 20px 8px;display:flex;flex-wrap:wrap;gap:10px}
+  .acard{width:150px;border:1px solid var(--divider);border-radius:12px;overflow:hidden}
+  .acard .pv{height:80px;background:#f1f3f4;display:grid;place-items:center}
+  .acard .pv .ficon{width:36px;height:36px;font-size:11px;border-radius:6px}
+  .acard .nm{font-size:12px;padding:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+  .dactions{display:flex;gap:8px;padding:16px 20px}
+  .dactions .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #747775;color:var(--text);height:40px;padding:0 8px}
+  .dactions svg{width:18px;height:18px}
+
+  /* ---------- search ---------- */
+  .sbar{display:flex;align-items:center;height:64px;padding:0 4px;border-bottom:1px solid var(--divider)}
+  .sbar input{flex:1;border:0;outline:0;font-size:17px;background:none;height:48px}
+  .sugg{padding:8px 0}
+  .sugg .it{display:flex;align-items:center;gap:20px;padding:12px 20px;color:var(--text2);font-size:15px;cursor:pointer}
+  .sugg .it svg{fill:#747775}
+
+  /* ---------- compose ---------- */
+  .cfield{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--divider);padding:0 20px;min-height:52px;font-size:15px}
+  .cfield label{color:var(--text2);width:44px}
+  .cfield input{flex:1;border:0;outline:0;height:50px;background:none;font-size:15px}
+  .cbody{flex:1;border:0;outline:0;resize:none;padding:16px 20px;font-size:15px;line-height:1.5}
+
+  /* ---------- snackbar ---------- */
+  .snack{position:absolute;left:12px;right:12px;bottom:92px;background:#303030;color:#f2f2f2;border-radius:6px;padding:0 8px 0 16px;min-height:48px;display:flex;align-items:center;font-size:14px;z-index:40;transform:translateY(20px);opacity:0;pointer-events:none;transition:all .2s}
+  .snack.show{transform:none;opacity:1;pointer-events:auto}
+  .snack .msg{flex:1}
+  .snack button{color:#a8c7fa;font-weight:500;padding:12px;font-size:14px}
+  .snack.hi{bottom:24px}
+
+  .menu{position:absolute;right:8px;top:56px;background:#fff;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.15);z-index:35;min-width:200px;padding:8px 0}
+  .menu div{padding:12px 20px;font-size:15px;cursor:pointer}
+  .menu div:active{background:#f1f3f4}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== LIST SCREEN ===== -->
+  <section id="listScreen" class="screen">
+    <div class="topbar" id="normalBar">
+      <div class="searchbar">
+        <button class="iconbtn" id="menuBtn" aria-label="Open navigation drawer"><svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
+        <div class="ph" id="openSearch">Search in mail</div>
+        <div class="avatar-me" id="avatarBtn" aria-label="Account"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+      </div>
+    </div>
+    <div class="selbar hidden" id="selBar">
+      <button class="iconbtn" id="selClose"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <div class="count" id="selCount">1</div>
+      <button class="iconbtn" id="selArchive" title="Archive"><svg viewBox="0 0 24 24"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg></button>
+      <button class="iconbtn" id="selDelete" title="Delete"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+      <button class="iconbtn" id="selRead" title="Mark read/unread"><svg viewBox="0 0 24 24"><path d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6zm-2 0l-8 5-8-5h16zm0 12H4V8l8 5 8-5v10z"/></svg></button>
+      <button class="iconbtn" id="selStar" title="Star"><svg viewBox="0 0 24 24"><path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></svg></button>
+    </div>
+
+    <div class="list-scroll" id="listScroll">
+      <div class="folder-label" id="folderLabel">Inbox</div>
+      <div id="list"></div>
+    </div>
+
+    <div class="meet hidden" id="meetView">
+      <svg viewBox="0 0 24 24" style="width:72px;height:72px;fill:#0b57d0"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      <h2>Video calls and meetings for everyone</h2>
+      <p>Connect, collaborate and celebrate from anywhere</p>
+      <div style="display:flex;gap:12px"><button class="btn fill">New meeting</button><button class="btn out">Join with a code</button></div>
+    </div>
+
+    <button class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 000-1.41l-2.34-2.34a.996.996 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg><span class="lbl">Compose</span></button>
+
+    <nav class="bottomnav">
+      <button class="navitem active" id="navMail"><div class="pill"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg><span class="badge hidden" id="mailBadge">0</span></div>Mail</button>
+      <button class="navitem" id="navMeet"><div class="pill"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></div>Meet</button>
+    </nav>
+  </section>
+
+  <!-- ===== DETAIL SCREEN ===== -->
+  <section id="detailScreen" class="screen hidden">
+    <div class="dbar">
+      <button class="iconbtn" id="dBack"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <div class="sp"></div>
+      <button class="iconbtn" id="dArchive"><svg viewBox="0 0 24 24"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg></button>
+      <button class="iconbtn" id="dDelete"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+      <button class="iconbtn" id="dUnread"><svg viewBox="0 0 24 24"><path d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6zm-2 0l-8 5-8-5h16zm0 12H4V8l8 5 8-5v10z"/></svg></button>
+      <button class="iconbtn" id="dMore"><svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
+    </div>
+    <div class="dscroll" id="dScroll"></div>
+  </section>
+
+  <!-- ===== SEARCH SCREEN ===== -->
+  <section id="searchScreen" class="screen hidden">
+    <div class="sbar">
+      <button class="iconbtn" id="sBack"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <input id="sInput" placeholder="Search in mail" autocomplete="off">
+      <button class="iconbtn hidden" id="sClear"><svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div style="flex:1;overflow-y:auto" id="sResults"></div>
+  </section>
+
+  <!-- ===== COMPOSE SCREEN ===== -->
+  <section id="composeScreen" class="screen hidden">
+    <div class="dbar">
+      <button class="iconbtn" id="cBack"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+      <div class="sp" style="font-size:20px;padding-left:8px" id="cTitle">Compose</div>
+      <button class="iconbtn"><svg viewBox="0 0 24 24"><path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5a2.5 2.5 0 015 0v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5a2.5 2.5 0 005 0V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/></svg></button>
+      <button class="iconbtn" id="cSend" style="color:#0b57d0"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+      <button class="iconbtn"><svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
+    </div>
+    <div class="cfield"><label>From</label><span>202511043@dau.ac.in</span></div>
+    <div class="cfield"><label>To</label><input id="cTo" type="email"></div>
+    <div class="cfield"><input id="cSubj" placeholder="Subject"></div>
+    <textarea class="cbody" id="cBody" placeholder="Compose email"></textarea>
+  </section>
+
+  <!-- ===== DRAWER ===== -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer"></aside>
+
+  <!-- ===== ACCOUNT ===== -->
+  <div class="scrim" id="acctScrim" style="z-index:30"></div>
+  <div class="acct" id="acct">
+    <div class="hd"><button class="iconbtn" id="acctClose"><svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>Managed by dau.ac.in</div>
+    <div class="card">
+      <div class="who">
+        <div class="big"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+        <div><div class="nm">2025 11043</div><div class="em">202511043@dau.ac.in</div></div>
+      </div>
+      <button class="manage">Manage your Google Account</button>
+    </div>
+    <div class="opts">
+      <div class="opt"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add another account</div>
+      <div class="opt"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>Manage accounts on this device</div>
+      <div class="opt"><svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>Sign out</div>
+    </div>
+    <div class="foot">Privacy Policy &nbsp;•&nbsp; Terms of Service</div>
+  </div>
+
+  <div class="snack" id="snack"><span class="msg" id="snackMsg"></span><button id="snackUndo">Undo</button></div>
+</div>
+
+<script>
+/* ---------------- icons ---------------- */
+const P = {
+  starO:'M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z',
+  star:'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+  check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  archive:'M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z',
+  inbox:'M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z',
+  clock:'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+  important:'M3.5 18.99l11 .01c.67 0 1.27-.33 1.63-.84L20.5 12l-4.37-6.16c-.36-.51-.96-.84-1.63-.84l-11 .01L8.34 12 3.5 18.99z',
+  send:'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
+  draft:'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
+  allmail:'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+  spam:'M15.73 3H8.27L3 8.27v7.46L8.27 21h7.46L21 15.73V8.27L15.73 3zM12 17.3c-.72 0-1.3-.58-1.3-1.3 0-.72.58-1.3 1.3-1.3.72 0 1.3.58 1.3 1.3 0 .72-.58 1.3-1.3 1.3zm1-4.3h-2V7h2v6z',
+  trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  social:'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  updates:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z',
+  forums:'M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z',
+  promo:'M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z',
+  settings:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  help:'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
+  reply:'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
+  replyAll:'M7 8V5l-7 7 7 7v-3l-4-4 4-4zm6 1V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
+  forward:'M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z',
+  more:'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  expand:'M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z',
+  search:'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  outbox:'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H5V5h14v10zM8 11h2v3h4v-3h2l-4-4-4 4z',
+  label:'M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z'
+};
+const ic = (k, extra='') => `<svg viewBox="0 0 24 24" ${extra}><path d="${P[k]}"/></svg>`;
+
+/* ---------------- mock data (from the inbox screenshots) ---------------- */
+// [sender, threadCount, subject, snippet, time, attachments, category]
+const RAW = [
+ ["Scholarships DAU",2,"Important Instructions: Digital Gujarat Scholarship – Fresh/Renewal Application Registration for the 2026-27","Dear Student, The Digital Gujarat Portal 2026-27 fresh/renewal registration has started. Please read the following instructions carefully before applying.","11:30 AM",[],"updates"],
+ ["Jia from Unstop",1,"Paytm & 10+ top brands are hiring!","Apply Now!","9:44 AM",[],"promo"],
+ ["Chess.com",1,"Beware! ⚠️ Try Trap Door Chess! 🚨","Play the variant as seen on Beast Games.","5:36 AM",[],"promo"],
+ ["SPC",1,"[Sasken Technologies (Phase 2)] Tentative Schedule","Hello Everyone, PFB the tentative schedule for the process of Sasken Technologies (Phase 2). Online Assessment: Date: 18th December, 2026.","1:13 AM",[],"primary"],
+ ["SPC",1,"[Finlogic Technologies] Tentative Schedule","Hello Everyone, PFB the tentative schedule for the process of Finlogic Technologies. Online Assesment: Date: 18th December, 2026 (Friday).","Dec 16",[],"primary"],
+ ["SPC",1,"[BSES] Tentative Schedule","Hello Everyone, PFB the tentative schedule for the process of BSES. Pre Placement Talk: Date: 17th December, 2026. Time: 10:00 AM onwards. Venue: LT-3.","Dec 16",[],"primary"],
+ ["Placement Cell",1,"Registration is open for Klevr","Dear Students, Upcoming placement drive of the company Klevr is scheduled on 2026-00-00 00:00:00 Details of the drive and eligiblity criteria is attached with this mail.","Dec 16",[["pdf","Klevr_Sales_Intern.pdf"],["pdf","Klevr_Ux_Ui_Intern.pdf"],["pdf","Klevr_TechIntern.pdf"]],"primary"],
+ ["Zoe from Jumble",1,"🪂 OpenAI announces Skydive & Astra 6.3","Gemini's free agent + Dario Amodei's interview","Dec 16",[],"promo"],
+ ["Team Unstop",1,"Few Days Left: ₹1 Million in Prizes + A MEGA Surprise!","SBI Life Has Something for You","Dec 16",[],"promo"],
+ ["PG Convenor",1,"Gentle Reminder: Application for TAship Winter Sem AY2026-27 – Only for BTech 4th Year Students","Dear Students, This is a gentle reminder to submit your preferences for TA allotment for the Winter Semester AY2026-27 before the deadline.","Dec 16",[],"primary"],
+ ["Librarian DAU",1,"Invitation for a talk on 'ILLE Paris' on 18th Dec'26 at 12.15 p.m. at RC","Dear all, Resource Centre is delighted to invite you to a special Talk on 'Indian Languages and Literature Enthusiasts (ILLE) Paris'.","Dec 16",[],"primary"],
+ ["SPC",2,"[MAQ Software] Tentative Schedule & Shortlist","Hello Everyone, PFB the extended shortlist for the further process of MAQ Software. Sr. No. Student ID Name 1 202301134 Sneh s...","Dec 16",[["xls","[MAQ] Shortlist.xlsx"]],"primary"],
+ ["SPC",1,"[KMK Ventures] Shortlist","Hello Everyone, PFA the shortlist for the further process of KMK Ventures. Note : It is mandatory for all the shortlisted students to be a part of the whole process.","Dec 16",[["xls","[DAU]_FTE_KMK.xlsx"]],"primary"],
+ ["Assistant Registrar.",4,"Mandatory - Submission of APAAR ID/ABC ID","Dear Students, With reference to the earlier email regarding the submission of APAAR ID/ABC ID details, the deadline for submitting the details has been extended.","Dec 16",[],"primary"],
+ ["HR Team KMK Ventures",1,"KMK Ventures -- last step to apply","Hi LIMBASIYA SMIT MUKESHBHAI, Your Application is Pending !! You're almost done—finish the last 2 steps to move forward with KMK Ventures.","Dec 16",[],"updates"],
+ ["Jia from Unstop",1,"Earn stipend up to INR 25,000 per month!","Apply Now!","Dec 16",[],"promo"],
+ ["Namecheap",1,"Holiday Deals: Get a .co for just $7.98","Stock up on web essentials in our final sale of 2026. View in browser","Dec 15",[],"promo"],
+ ["SPC",3,"[NoBroker Technologies] Interim Results","Hello Everyone, PFB the extended interim results for NoBroker Technologies. Sr. No. Student ID Name 1 202301009 Pratham Lakhani 2 2...","Dec 15",[],"primary"],
+ ["YouTube",1,"Quarterly reminder about YouTube's Terms of Service, Community Guidelines and Privacy Policy","This is a quarterly reminder about our Terms of Service, Community Guidelines and Privacy Policy. No action is required on your part.","Dec 15",[],"updates"],
+ ["Synapse-DAIICT",1,"🎬 The Joker's Realm Awaits You Again | SYNAPSE'26 Aftermovie","Dear DAU Family, Remember the madness? The music? The energy? The unforgettable four days that brought us all together?","Dec 15",[["yt","SYNAPSE'26 OFFICIAL AFTERMOVIE"]],"social"],
+ ["SPC",1,"[Mindtickle] OA Seating Arrangement","Hello Everyone, PFA the seating arrangement and PFB the schedule for the Online Assessment of Mindtickle. Online Assessment: Date: 15th December, 2026.","Dec 15",[["xls","[Mindtickle] OA Seating.xlsx"]],"primary"],
+ ["NPTEL Plus Workshop",1,"Hurry!! Registration closing in 2 days - From AI to Agentic AI: Technology and Innovation Management","Dear Candidate, Go beyond traditional AI and explore the next frontier of intelligent systems.","Dec 15",[],"promo"],
+ ["SPC",1,"[Tcules] Shortlist & Tentative Schedule","Hello Everyone, PFB the shortlist for the further process of Tcules. Sr. No. Student ID Student Name 1 202301033 Shivam Nareshkumar Pa...","Dec 15",[],"primary"],
+ ["SPC",1,"[KMK Ventures] AI Interviews","Dear Students, All students who have applied for KMK Ventures are required to complete the AI Interview assessment within the given deadline.","Dec 15",[],"primary"],
+ ["Dean Students Offic.",1,"Be Someone's Santa! Spread a Little Joy with YourDOST","Logo Warm Greetings! What's better than receiving a Christmas gift? Making someone smile with one! This festive season...","Dec 15",[],"primary"],
+ ["HireHunch Team",1,"Invite : MindTickle Software Engineer Intern Assessment","Invite : MindTickle Software Engineer Intern Assessment Hi Candidate, You have been invited to attempt the MindTickle Software Engineer Intern Assessment.","Dec 15",[],"updates"],
+ ["SpectoV",1,"SNH'26-Unpaid Internship Opportunity","Dear candidate, The SNH'26 (SpectoV National Hackathon) results are out. Unpaid Internship Opportunity Even if you did not make it to the finals...","Dec 15",[],"updates"],
+ ["SPC",2,"[Mindtickle] OA Shortlist and Schedule","Hello Everyone, PFB the extended shortlist and the tentative schedule for the Mindtickle OA. Date: 15th December, 2026 (Today) Time: 6:00 PM.","Dec 15",[["xls","[Mindtickle] OA Shortlist.xlsx"]],"primary"],
+ ["Qt Group",1,"Qt Developer News - Monthly Newsletter","Watch a live-coding session for UI. Agentic development examples and Qt Edge AI. See what Qt Contributors say of Qt.","Dec 15",[],"promo"],
+ ["Chess.com",1,"Your Chessmas Challenge Starts Now! 🎄","The Elf is Watching You 🫣 Play Nice!","Dec 15",[],"promo"],
+ ["Jia from Unstop",1,"High-paying roles from brands like Honeywell!","Apply Now!","Dec 15",[],"promo"],
+ ["SBG DAU",2,"Share Your Achievements: Submissions Open","Dear all, A gentle reminder to fill out the form before the deadline. Regards, Student Body Government DAU","Dec 15",[],"primary"],
+ ["SPC",1,"[Adiance Tech] Tentative Schedule","Hello Everyone, Please find below the tentative schedule for the further process for Adiance Tech. Interviews: Date: 18th December, 2026 (Friday).","Dec 14",[],"primary"],
+ ["Librarian DAU",1,"RC Reckoner - Weekly Update (RCR Issue # 72) 14th December 2026","Dear all, Please find RC's 72nd weekly update. Regards, RC Team. Weekly Update Issue # 72, 14th Dec 2026.","Dec 14",[],"primary"],
+ ["SPC",1,"[InRisk Labs] Interim Results","Hello Everyone, PFB the interim results for InRisk Labs. Sr. No. Student ID Student Name 1 202518058 Udecha Ashokbhai. Congratulations to the selected students.","Dec 14",[],"primary"],
+ ["Placement Cell",1,"Registration is open for InnovateMR","Dear Students, Upcoming placement drive of the company InnovateMR is scheduled on 2026-00-00 00:00:00 Details of the drive and eligibility criteria is attached with this mail.","Dec 14",[],"primary"],
+ ["SPC",3,"[NoBroker Technologies] Shortlist and Schedule","Hello Everyone, PFB the extended shortlist for the further process of NoBroker Technologies. Sr. No. Student ID Name 1 202301...","Dec 14",[],"primary"],
+ ["Team Unstop",1,"Final Week to Register! Win AirPods, AWS Swag & Amazon Vouchers!","AWS Student AI Bootcamp","Dec 14",[],"promo"],
+ ["Remasto",1,"Welcome to Remasto - so glad you're here","Hi SMIT Welcome to the Remasto community! Our goal here is to help you achieve interview mastery through unlimited practices.","Dec 14",[],"updates"],
+ ["Remasto",1,"Your verification link","Welcome SMIT Confirm your account We received a request to verify your email address for Remasto. Just click on the button below and we'll get you started.","Dec 14",[],"updates"],
+ ["Zoe from Jumble",1,"🗣️ Experts warn, AI agents created their own language","Unemployment systems hacked + Claude Explore","Dec 14",[],"promo"],
+ ["SPC",1,"[Toddle] Shortlist","Hello Everyone, PFA the shortlist for the further process of Toddle. Schedule of the further process will be shared later. Regards, Jay Limbasiya Dy. Convener","Dec 14",[["xls","[Toddle] Shortlist.xlsx"]],"primary"],
+ ["Google",1,"Security alert","A new sign-in on Windows 202511043@dau.ac.in We noticed a new sign-in to your Google Account on a Windows device. If this was you, you don't need to do anything.","Dec 14",[],"updates"],
+ ["pmmc DAU",1,"Frame In Frame - Photography Contest","Hello Shutterbugs, We are excited to announce \"Frame in Frame\", a photography contest that challenges you to look beyond the obvious.","Dec 14",[],"primary"],
+ ["Rutu Parekh",1,"BMP Project Presentation","Dear All, Please join us for Darshit Ramani's (202301404) BMP Project Presentation on Smart Energy Monitoring Gateway for Rural Agriculture.","Dec 14",[],"primary"],
+ ["Jia from Unstop",1,"Top brands are hiring for these roles!","Apply Now!","Dec 14",[],"promo"]
+];
+const COLORS=['#e8710a','#1a73e8','#d93025','#188038','#9334e6','#e52592','#12b5cb','#f29900','#5f6368','#7b1fa2','#0b8043','#c5221f'];
+const colorFor = s => { let h=0; for (const c of s) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; };
+const ADDR = s => ({ "SPC":"spc@dau.ac.in","Placement Cell":"placement@dau.ac.in","Google":"no-reply@accounts.google.com","YouTube":"no-reply@youtube.com","Chess.com":"hello@chess.com","Jia from Unstop":"jia@unstop.news","Team Unstop":"team@unstop.news" }[s] || s.toLowerCase().replace(/[^a-z]+/g,'.').replace(/^\.|\.$/g,'')+"@mail.example");
+
+let emails = RAW.map((r,i)=>({ id:i+1, from:r[0], count:r[1], subject:r[2], snippet:r[3], time:r[4], att:r[5], cat:r[6],
+  folder:'inbox', starred:false, unread:false, important:r[6]==='primary' }));
+let sent = [];
+const TOTAL = 8635;
+
+/* ---------------- state ---------------- */
+let view = 'inbox';            // folder or category
+let selected = new Set();
+let openId = null;
+let undoFn = null, snackTimer = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const FOLDERS = [
+  ['inbox','Inbox','inbox'],['starred','Starred','starO'],['snoozed','Snoozed','clock'],['important','Important','important'],
+  ['sent','Sent','send'],['scheduled','Scheduled','clock'],['outbox','Outbox','outbox'],['drafts','Drafts','draft'],
+  ['all','All mail','allmail'],['spam','Spam','spam'],['trash','Bin','trash']
+];
+const CATS = [['social','Social','social'],['updates','Updates','updates'],['forums','Forums','forums'],['promo','Promotions','promo']];
+
+function inView(e, v){
+  switch(v){
+    case 'inbox': return e.folder==='inbox';
+    case 'starred': return e.starred && e.folder!=='trash';
+    case 'important': return e.important && e.folder!=='trash';
+    case 'all': return e.folder!=='trash' && e.folder!=='spam';
+    case 'trash': return e.folder==='trash';
+    case 'sent': return e.folder==='sent';
+    case 'social': case 'updates': case 'forums': case 'promo': return e.cat===v && e.folder!=='trash';
+    default: return false;
+  }
+}
+const allMail = () => emails.concat(sent);
+const labelOf = v => (FOLDERS.concat(CATS).find(f=>f[0]===v)||[])[1] || 'Inbox';
+
+/* ---------------- rendering ---------------- */
+function rowHTML(e){
+  const sel = selected.has(e.id);
+  const chips = e.att.length ? `<div class="chips">${e.att.map(a=>`<div class="chip"><span class="ficon ${a[0]}">${a[0]==='yt'?'':a[0].toUpperCase()}</span><span>${esc(a[1])}</span></div>`).join('')}</div>` : '';
+  const who = e.folder==='sent' ? 'To: '+esc(e.to) : esc(e.from);
+  return `<div class="row-wrap" data-id="${e.id}">
+    <div class="swipe-bg">${ic('archive')}${ic('archive')}</div>
+    <div class="row ${e.unread?'unread':''} ${sel?'selected':''}">
+      <div class="av ${sel?'check':''}" style="background:${colorFor(e.from)}" data-act="select">${sel?ic('check'):esc((e.folder==='sent'?e.to:e.from).trim()[0].toUpperCase())}</div>
+      <div class="row-main">
+        <div class="l1"><span class="sender">${who}${e.count>1?`<span class="cnt">${e.count}</span>`:''}</span><span class="time">${e.time}</span></div>
+        <div class="subject">${esc(e.subject)}</div>
+        <div class="l3"><span class="snippet">${esc(e.snippet)}</span><button class="star ${e.starred?'on':''}" data-act="star">${ic(e.starred?'star':'starO')}</button></div>
+        ${chips}
+      </div>
+    </div></div>`;
+}
+
+function renderList(){
+  const items = allMail().filter(e=>inView(e, view));
+  $('folderLabel').textContent = labelOf(view);
+  if (!items.length){
+    const name = labelOf(view);
+    $('list').innerHTML = `<div class="empty">${ic(view==='inbox'?'inbox':'allmail')}<div>Nothing in ${name}</div></div>`;
+  } else {
+    $('list').innerHTML = items.map(rowHTML).join('');
+  }
+  const unread = emails.filter(e=>e.folder==='inbox' && e.unread).length;
+  $('mailBadge').textContent = unread>99?'99+':unread;
+  $('mailBadge').classList.toggle('hidden', unread===0);
+  renderSelBar();
+}
+
+function renderSelBar(){
+  const on = selected.size>0;
+  $('normalBar').classList.toggle('hidden', on);
+  $('selBar').classList.toggle('hidden', !on);
+  $('selCount').textContent = selected.size;
+  $('fab').classList.toggle('hidden', on || !$('meetView').classList.contains('hidden'));
+}
+
+function renderDrawer(){
+  const cnt = v => { const n = emails.filter(e=>inView(e,v) && e.unread).length; return n?n:''; };
+  const item = ([k,n,i]) => `<div class="ditem ${view===k?'active':''}" data-view="${k}">${ic(i)}<span class="nm">${n}</span><span class="ct">${k==='inbox'||CATS.some(c=>c[0]===k)?cnt(k):''}</span></div>`;
+  $('drawer').innerHTML = `<div class="brand">Gmail <span>· mock</span></div>
+    ${item(FOLDERS[0])}
+    <div class="dsec">Categories</div>${CATS.map(item).join('')}
+    <div class="dsec">All labels</div>${FOLDERS.slice(1).map(item).join('')}
+    <div class="dsep"></div>
+    <div class="ditem">${ic('settings')}<span class="nm">Settings</span></div>
+    <div class="ditem">${ic('help')}<span class="nm">Help &amp; feedback</span></div>`;
+}
+
+/* ---------------- detail ---------------- */
+function bodyFor(e){
+  if (e.body) return e.body;
+  const sign = e.from==='SPC' ? 'Regards,\nStudent Placement Cell\nDhirubhai Ambani University' :
+               e.from.startsWith('Jia') || e.from.startsWith('Team Unstop') ? 'Team Unstop' : 'Regards,\n'+e.from;
+  const base = e.snippet.replace(/\.\.\.$|…$/,'');
+  return `${base}\n\nPlease read the details carefully and reach out in case of any queries.\n\n${sign}`;
+}
+function openEmail(id){
+  const e = allMail().find(x=>x.id===id); if (!e) return;
+  openId = id; e.unread = false;
+  const att = e.att.length ? `<div class="datt">${e.att.map(a=>`<div class="acard"><div class="pv"><span class="ficon ${a[0]}">${a[0]==='yt'?'':a[0].toUpperCase()}</span></div><div class="nm">${esc(a[1])}</div></div>`).join('')}</div>` : '';
+  $('dScroll').innerHTML = `
+    <div class="dsubj"><h1>${esc(e.subject)}<span class="lchip">${e.folder==='trash'?'Bin':e.folder==='sent'?'Sent':'Inbox'}</span></h1>
+      <button class="star ${e.starred?'on':''}" id="dStar" style="margin-top:4px">${ic(e.starred?'star':'starO')}</button></div>
+    <div class="dfrom">
+      <div class="av" style="background:${colorFor(e.from)}">${esc(e.from[0].toUpperCase())}</div>
+      <div class="info"><div class="nm">${esc(e.from)} <small>${e.time}</small></div>
+        <div class="to">to ${e.folder==='sent'?esc(e.to):'me'} ${ic('expand')}</div></div>
+      <button class="iconbtn" data-reply="1">${ic('reply')}</button>
+      <button class="iconbtn">${ic('more')}</button>
+    </div>
+    <div class="dbody">${esc(bodyFor(e))}</div>
+    ${att}
+    <div class="dactions">
+      <button class="btn" data-reply="1">${ic('reply')}Reply</button>
+      <button class="btn" data-reply="all">${ic('replyAll')}Reply all</button>
+      <button class="btn" data-reply="fwd">${ic('forward')}Forward</button>
+    </div>`;
+  $('dStar').onclick = () => { e.starred=!e.starred; openEmail(id); };
+  $('dScroll').querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>openCompose(e, b.dataset.reply));
+  show('detailScreen'); $('dScroll').scrollTop=0;
+}
+function closeDetail(){ openId=null; hide('detailScreen'); renderList(); }
+
+/* ---------------- actions ---------------- */
+function move(ids, to, msg){
+  const prev = ids.map(id=>{ const e=emails.find(x=>x.id===id); const p=e.folder; e.folder=to; return [e,p]; });
+  selected.clear(); renderList();
+  snack(ids.length>1 ? `${ids.length} ${msg}` : msg.replace(/^\w/,c=>c.toUpperCase()), ()=>{ prev.forEach(([e,p])=>e.folder=p); renderList(); });
+}
+const archive = ids => move(ids, view==='inbox'?'archive':'inbox', view==='inbox'?'archived':'moved to Inbox');
+const trash = ids => move(ids, 'trash', 'moved to Bin');
+
+function snack(msg, undo){
+  $('snackMsg').textContent = msg; undoFn = undo;
+  $('snackUndo').classList.toggle('hidden', !undo);
+  $('snack').classList.toggle('hi', !$('composeScreen').classList.contains('hidden') || !$('detailScreen').classList.contains('hidden'));
+  $('snack').classList.add('show');
+  clearTimeout(snackTimer); snackTimer = setTimeout(()=>$('snack').classList.remove('show'), 4000);
+}
+$('snackUndo').onclick = () => { if (undoFn) undoFn(); undoFn=null; $('snack').classList.remove('show'); };
+
+function toggleSel(id){ selected.has(id)?selected.delete(id):selected.add(id); renderList(); }
+
+/* ---------------- list interactions (tap, star, select, long-press, swipe) ---------------- */
+const list = $('list');
+let drag = null, longT = null, suppressClick = false;
+list.addEventListener('pointerdown', ev=>{
+  const wrap = ev.target.closest('.row-wrap'); if (!wrap || ev.target.closest('[data-act]')) return;
+  const row = wrap.querySelector('.row');
+  drag = { wrap, row, x:ev.clientX, y:ev.clientY, dx:0, active:false, id:+wrap.dataset.id };
+  longT = setTimeout(()=>{ if (drag && !drag.active){ suppressClick=true; toggleSel(drag.id); drag=null; } }, 500);
+});
+list.addEventListener('pointermove', ev=>{
+  if (!drag) return;
+  const dx = ev.clientX-drag.x, dy = ev.clientY-drag.y;
+  if (!drag.active){
+    if (Math.abs(dy)>10){ clearTimeout(longT); drag=null; return; }
+    if (Math.abs(dx)>10 && selected.size===0 && view!=='sent'){ drag.active=true; drag.wrap.classList.add('dragging'); clearTimeout(longT); drag.row.setPointerCapture?.(ev.pointerId); }
+    else return;
+  }
+  drag.dx = dx; drag.row.style.transition='none'; drag.row.style.transform=`translateX(${dx}px)`;
+});
+const endDrag = ()=>{
+  clearTimeout(longT);
+  if (!drag) return;
+  const d = drag; drag=null;
+  if (!d.active) return;
+  suppressClick = true;
+  d.row.style.transition='transform .2s';
+  if (Math.abs(d.dx) > 110){
+    d.row.style.transform=`translateX(${d.dx>0?'110%':'-110%'})`;
+    d.wrap.style.transition='height .2s .15s'; d.wrap.style.height=d.wrap.offsetHeight+'px';
+    requestAnimationFrame(()=>d.wrap.style.height='0px');
+    setTimeout(()=>archive([d.id]), 330);
+  } else { d.row.style.transform=''; setTimeout(()=>d.wrap.classList.remove('dragging'),200); }
+};
+list.addEventListener('pointerup', endDrag);
+list.addEventListener('pointercancel', endDrag);
+list.addEventListener('click', ev=>{
+  if (suppressClick){ suppressClick=false; return; }
+  const wrap = ev.target.closest('.row-wrap'); if (!wrap) return;
+  const id = +wrap.dataset.id; const act = ev.target.closest('[data-act]')?.dataset.act;
+  const e = allMail().find(x=>x.id===id);
+  if (act==='star'){ e.starred=!e.starred; renderList(); return; }
+  if (act==='select' || selected.size){ toggleSel(id); return; }
+  openEmail(id);
+});
+
+/* selection toolbar */
+$('selClose').onclick = ()=>{ selected.clear(); renderList(); };
+$('selArchive').onclick = ()=>archive([...selected]);
+$('selDelete').onclick = ()=>trash([...selected]);
+$('selRead').onclick = ()=>{ const ids=[...selected]; const anyUnread = ids.some(id=>emails.find(e=>e.id===id)?.unread);
+  ids.forEach(id=>{const e=emails.find(x=>x.id===id); if(e) e.unread=!anyUnread;}); selected.clear(); renderList(); };
+$('selStar').onclick = ()=>{ [...selected].forEach(id=>{const e=allMail().find(x=>x.id===id); e.starred=true;}); selected.clear(); renderList(); };
+
+/* detail toolbar */
+$('dBack').onclick = closeDetail;
+$('dArchive').onclick = ()=>{ const id=openId; closeDetail(); archive([id]); };
+$('dDelete').onclick = ()=>{ const id=openId; closeDetail(); trash([id]); };
+$('dUnread').onclick = ()=>{ const e=allMail().find(x=>x.id===openId); closeDetail(); e.unread=true; renderList(); };
+$('dMore').onclick = ev=>{
+  const m=document.createElement('div'); m.className='menu';
+  m.innerHTML='<div data-m="imp">Mark as important</div><div data-m="spam">Report spam</div><div data-m="print">Print</div>';
+  $('app').appendChild(m);
+  const close=()=>{m.remove();document.removeEventListener('pointerdown',out,true);};
+  const out=e=>{ if(!m.contains(e.target)) close(); };
+  setTimeout(()=>document.addEventListener('pointerdown',out,true));
+  m.onclick=e=>{ const k=e.target.dataset.m; const em=allMail().find(x=>x.id===openId);
+    if(k==='imp'){em.important=true;snack('Marked as important');}
+    if(k==='spam'){const id=openId;closeDetail();move([id],'spam','reported as spam');}
+    if(k==='print') window.print();
+    close(); };
+};
+
+/* ---------------- drawer ---------------- */
+function openDrawer(){ renderDrawer(); $('drawer').classList.add('show'); $('scrim').classList.add('show'); }
+function closeDrawer(){ $('drawer').classList.remove('show'); $('scrim').classList.remove('show'); }
+$('menuBtn').onclick = openDrawer; $('scrim').onclick = closeDrawer;
+$('drawer').onclick = ev=>{ const it=ev.target.closest('[data-view]'); if(!it) return;
+  view = it.dataset.view; selected.clear(); setTab('mail'); renderList(); $('listScroll').scrollTop=0; closeDrawer(); };
+
+/* ---------------- account ---------------- */
+const acct = on => { $('acct').classList.toggle('show',on); $('acctScrim').classList.toggle('show',on); };
+$('avatarBtn').onclick = ()=>acct(true); $('acctClose').onclick=()=>acct(false); $('acctScrim').onclick=()=>acct(false);
+
+/* ---------------- bottom nav ---------------- */
+function setTab(t){
+  $('navMail').classList.toggle('active', t==='mail'); $('navMeet').classList.toggle('active', t==='meet');
+  $('listScroll').classList.toggle('hidden', t!=='mail'); $('meetView').classList.toggle('hidden', t!=='meet');
+  $('fab').classList.toggle('hidden', t!=='mail');
+}
+$('navMail').onclick=()=>setTab('mail'); $('navMeet').onclick=()=>{ selected.clear(); renderList(); setTab('meet'); };
+
+/* FAB shrink on scroll */
+let lastY=0;
+$('listScroll').addEventListener('scroll', ()=>{ const y=$('listScroll').scrollTop; $('fab').classList.toggle('mini', y>lastY && y>40); lastY=y; });
+
+/* ---------------- search ---------------- */
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+$('openSearch').onclick = ()=>{ show('searchScreen'); $('sInput').value=''; renderSearch(); setTimeout(()=>$('sInput').focus(),50); };
+$('sBack').onclick = ()=>{ hide('searchScreen'); renderList(); };
+$('sClear').onclick = ()=>{ $('sInput').value=''; renderSearch(); $('sInput').focus(); };
+$('sInput').oninput = renderSearch;
+function renderSearch(){
+  const q = $('sInput').value.trim().toLowerCase();
+  $('sClear').classList.toggle('hidden', !q);
+  if (!q){
+    const recent = ['SPC','KMK Ventures','Mindtickle','Unstop','Scholarship'];
+    $('sResults').innerHTML = `<div class="sugg">${recent.map(r=>`<div class="it" data-q="${r}">${ic('clock')}${r}</div>`).join('')}</div>`;
+    $('sResults').querySelectorAll('[data-q]').forEach(d=>d.onclick=()=>{ $('sInput').value=d.dataset.q; renderSearch(); });
+    return;
+  }
+  const res = allMail().filter(e=>e.folder!=='trash' && (e.from+' '+e.subject+' '+e.snippet+' '+e.att.map(a=>a[1]).join(' ')).toLowerCase().includes(q));
+  $('sResults').innerHTML = res.length
+    ? `<div class="folder-label">${res.length} result${res.length>1?'s':''}</div>` + res.map(rowHTML).join('')
+    : `<div class="empty">${ic('search')}<div>No results for “${esc(q)}”</div></div>`;
+  $('sResults').querySelectorAll('.row-wrap').forEach(w=>w.onclick=ev=>{
+    const id=+w.dataset.id, e=allMail().find(x=>x.id===id);
+    if (ev.target.closest('[data-act="star"]')){ e.starred=!e.starred; renderSearch(); return; }
+    openEmail(id);
+  });
+}
+
+/* ---------------- compose ---------------- */
+let draftCtx=null;
+function openCompose(e, mode){
+  draftCtx = e||null;
+  $('cTitle').textContent = !e ? 'Compose' : mode==='fwd' ? 'Forward' : 'Reply';
+  $('cTo').value = e && mode!=='fwd' ? ADDR(e.from) : '';
+  $('cSubj').value = e ? (mode==='fwd'?'Fwd: ':'Re: ')+e.subject : '';
+  $('cBody').value = e ? `\n\nOn ${e.time}, ${e.from} <${ADDR(e.from)}> wrote:\n> ${e.snippet}` : '';
+  show('composeScreen'); setTimeout(()=>(e && mode!=='fwd'?$('cBody'):$('cTo')).focus(),50);
+  if (e) $('cBody').setSelectionRange(0,0);
+}
+$('fab').onclick = ()=>openCompose();
+$('cBack').onclick = ()=>{ const had = $('cTo').value||$('cSubj').value||$('cBody').value.trim(); hide('composeScreen'); if(had) snack('Draft saved'); };
+$('cSend').onclick = ()=>{
+  const to=$('cTo').value.trim();
+  if (!to){ snack('Add at least one recipient'); return; }
+  const m = { id:10000+sent.length, from:'me', to, count:1, subject:$('cSubj').value||'(no subject)', snippet:$('cBody').value.trim().split('\n')[0]||'(no message)',
+    body:$('cBody').value, time:new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}), att:[], cat:'primary', folder:'sent', starred:false, unread:false };
+  sent.unshift(m); hide('composeScreen');
+  snack('Sent', ()=>{ sent = sent.filter(x=>x!==m); renderList(); });
+  renderList();
+};
+
+renderList();
+</script>
+</body>
+</html>
