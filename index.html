@@ -1194,7 +1194,7 @@
               d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
           </svg></button>
       </div>
-      <div class="cfield"><label>From</label><span>202301139@dau.ac.in</span></div>
+      <div class="cfield"><label>From</label><span>202301444@dau.ac.in</span></div>
       <div class="cfield"><label>To</label><input id="cTo" type="email"></div>
       <div class="cfield"><input id="cSubj" placeholder="Subject"></div>
       <textarea class="cbody" id="cBody" placeholder="Compose email"></textarea>
@@ -1333,7 +1333,23 @@
       id: i + 1, from: r[0], count: r[1], subject: r[2], snippet: r[3], time: r[4], att: r[5], cat: r[6],
       folder: 'inbox', starred: false, unread: false, important: r[6] === 'primary'
     }));
-    let sent = [];
+    let sent = [
+      {
+        id: 10000,
+        from: '2023 01444 <202301444@dau.ac.in>',
+        to: 'Assistant',
+        count: 1,
+        subject: 'Request for Late Night Hostel Entry Permission',
+        snippet: 'Respected Sir, I am writing to request your permission to enter the hostel after 12:00 AM (midnight), as I will be attending the India vs. Sri Lanka ODI cricket match at Narendra Modi Stadium, Motera, Ahmedabad.',
+        body: `Respected Sir,\n\nI am writing to request your permission to enter the hostel after 12:00 AM (midnight), as I will be attending the India vs. Sri Lanka ODI cricket match at Narendra Modi Stadium, Motera, Ahmedabad.\n\nDue to the match timings and expected traffic after the match, I may not be able to return to the hostel before midnight. I kindly request you to grant me permission for late-night entry on this occasion.\n\nI assure you that I will return as soon as possible and maintain hostel discipline.\n\nThank you for your understanding and consideration.\n\nYours sincerely,\nDivyesh\nStudent ID: 202301444\nRoom No.: A-219`,
+        time: '10:58 PM',
+        att: [],
+        cat: 'primary',
+        folder: 'sent',
+        starred: false,
+        unread: false
+      }
+    ];
     const TOTAL = 8635;
 
     /* ---------------- state ---------------- */
